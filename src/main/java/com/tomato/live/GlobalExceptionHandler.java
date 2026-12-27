@@ -14,7 +14,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
  ResponseEntity<Object> conflict(Exception e){return body(HttpStatus.CONFLICT,"Concurrent or duplicate request, please retry");}
  @Override protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e,HttpHeaders h,HttpStatusCode s,WebRequest r){
   List<String> errors=e.getBindingResult().getFieldErrors().stream().map(x->x.getField()+": "+x.getDefaultMessage()).toList();
-  return ResponseEntity.badRequest().body(Map.of("timestamp",Instant.now(),"status",400,"errors",errors));
+  return ResponseEntity.badRequest().body(Map.of("timestamp",Instant.now(),"status",400,"error",String.join(", ",errors)));
  }
  @ExceptionHandler(Exception.class) ResponseEntity<Object> other(Exception e){
   logger.error("Unhandled error",e);return body(HttpStatus.INTERNAL_SERVER_ERROR,"Internal server error");

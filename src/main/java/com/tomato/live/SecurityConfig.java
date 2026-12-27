@@ -17,24 +17,23 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.stereotype.Component;
+import org.springframework.web.filter.GenericFilterBean;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.springframework.web.filter.GenericFilterBean;
 
 @Configuration
 class SecurityConfig {
  @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
- @Bean SecurityFilterChain filterChain(HttpSecurity http,JwtFilter jwt,@Value("${app.security.enforce-roles:false}") boolean roles) throws Exception {
+ @Bean SecurityFilterChain filterChain(HttpSecurity http,JwtFilter jwt) throws Exception {
   return http.csrf(c->c.disable()).headers(h->h.frameOptions(f->f.sameOrigin()))
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-   .authorizeHttpRequests(a->{a.requestMatchers("/api/auth/**","/actuator/health/**","/docs","/swagger-ui/**","/v3/api-docs/**","/h2-console/**","/error").permitAll();
-     if(roles){
-      a.requestMatchers(HttpMethod.POST,"/api/orders").hasAnyRole("CUSTOMER","ADMIN")
-       .requestMatchers(HttpMethod.POST,"/api/orders/*/status").hasAnyRole("RESTAURANT","RIDER","ADMIN")
-       .requestMatchers("/api/riders/**").hasAnyRole("RIDER","ADMIN");
-     }
-     a.anyRequest().authenticated();})
+   .authorizeHttpRequests(a->a
+     .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC,jakarta.servlet.DispatcherType.ERROR).permitAll()
+     .requestMatchers("/api/auth/**","/api/eval/**","/api/payments/webhook","/actuator/health/**","/docs","/swagger-ui/**","/v3/api-docs/**","/error").permitAll()
+     .requestMatchers(HttpMethod.POST,"/api/orders").hasAnyRole("CUSTOMER","ADMIN")
+     .requestMatchers("/api/riders/**").hasAnyRole("RIDER","ADMIN")
+     .anyRequest().authenticated())
    .exceptionHandling(x->x.authenticationEntryPoint((q,s,e)->s.sendError(401,"Bearer token required")))
    .addFilterBefore(jwt,UsernamePasswordAuthenticationFilter.class).build();
  }

@@ -1,28 +1,23 @@
 # Architecture
 
 ```text
-Client / Evaluator
-      |
-      v
-Spring MVC REST Controllers
-      |
-      +--> JWT filter / Spring Security
-      |
-      +--> Order workflow ----> JPA ----> H2 or MySQL
-      |          |
-      |          +--> Rider dispatch / expiring offers
-      |          +--> SSE order event streams
-      |
-      +--> HMAC payment webhook + event idempotency
-      +--> Database-backed support response
+Client -> JWT filter -> ApiController -> JPA -> H2
+                            |             ^
+                     READY order          |
+                            v             |
+              sweep -> in-memory queue -> Dispatcher thread
+ApiController -> Tracker (SSE: status, location, ETA)
+Payment provider -> signed webhook -> order marked paid
 ```
 
-## Data model
-- Order: customer, restaurant, total, lifecycle status, assigned rider, timestamps.
-- Rider: identity, availability, latest coordinates, last-seen time.
-- Rider offer: order/rider pair, expiry, accepted timestamp.
-- Idempotency record: request key -> created order.
-- Payment event: unique provider event ID -> order and result.
+## Assignment safety
+One dispatcher thread creates one pending offer per order. Accept locks the order row, then the rider row, and rechecks expiry, assignment and capacity.
 
-## Tradeoffs
-H2 is the zero-setup local default; MySQL can be selected with environment variables. JPA provides durable records. SSE is used for one-way order updates. The dispatch implementation is intentionally simple and should be upgraded with restaurant coordinates, Redis GEO/PostGIS for production scale (assignment already uses pessimistic row locks).
+## Trade-offs and limits
+- Rider locations are in H2 and nearest-rider search scans all riders; Redis GEO or PostGIS is the next step.
+- The queue is in memory, rebuilt from READY orders every second.
+- Single instance only. H2 data is lost when a free host restarts.
+- ETA uses straight line distance at 20 km/h.
+- Support answers are rule based database lookups, not an LLM.
+- /api/auth/token is a demo login without passwords.
+- No simulator or dispatch race tests yet.
