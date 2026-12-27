@@ -84,3 +84,13 @@ git remote add origin https://github.com/YOUR_USERNAME/tomato-live-backend.git
 git push -u origin main
 ```
 Do not commit `.env`, database files, passwords or real secrets.
+## Test logins
+POST /api/auth/token with {"username":"admin","role":"ADMIN"}
+Roles: CUSTOMER, RESTAURANT, RIDER, ADMIN (demo, no password)
+
+## Feature status
+Tested: token, rider, order creation, status flow, offer accept
+Not tested: payment webhook, SSE tracking, support API
+
+## AI usage log
+See AI_USAGE.md
